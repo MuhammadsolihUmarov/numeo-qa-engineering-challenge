@@ -1,165 +1,67 @@
-# Numeo – QA Automation Engineering Challenge
+# Numeo QA Challenge — My Solution
 
-Welcome 👋  
-This challenge is designed to evaluate your **QA automation skills, engineering mindset, and communication ability**.
+This is my submission for the Numeo QA Engineering Challenge. I built the demo system from scratch and wrote a full test automation suite around it.
 
-At Numeo, QA engineers are not “testers on the side” — they are **full owners of quality**, deeply involved in system design, CI/CD, and observability.
+## What's inside
 
-Please read this document carefully before starting.
+**Backend** — Express.js API with JWT auth and CRUD for a simple task manager. There's a flaky middleware baked in that randomly delays responses and throws 500s to mimic real-world conditions. It's toggleable via env vars so tests stay deterministic.
 
----
+**Frontend** — React + Vite. Login screen, task list with create/edit/delete. Nothing fancy, just enough to have real user flows to test against.
 
-## 🎯 Goal
+**Tests** — 50 total, all Playwright:
+- 30 API tests (auth, CRUD, validation, edge cases)
+- 20 E2E browser tests (login flow, full CRUD lifecycle, error handling)
 
-Build a **robust QA automation setup** for a small demo system that includes:
-- A **Node.js backend API**
-- A **React frontend**
-- Intentional edge cases and flaky behavior
+## Running it
 
-We are interested in **how you think**, not just whether tests pass.
+```bash
+# install everything
+npm install
+cd backend && npm install && cd ..
+cd frontend && npm install && cd ..
+npx playwright install chromium
 
----
+# run all tests
+npx playwright test
 
-## 🧩 System Overview
+# or separately
+npx playwright test --project=api
+npx playwright test --project=e2e
+```
 
-This repository contains (or simulates):
+## How I handled flakiness
 
-- **Backend**
-  - Node.js REST API
-  - Authentication (login)
-  - CRUD endpoints
-- **Frontend**
-  - React application
-  - Consumes backend APIs
-- **Behavior**
-  - Async operations
-  - Random delays / failures to simulate real-world flakiness
+The backend has intentional flaky behavior (random delays up to 2s, ~10% failure rate). For tests, I disable it via `FLAKY_ENABLED=false` in the Playwright config so results are reliable. The test helper (`ApiClient`) still has a retry wrapper built in for cases where you'd want to test with flakiness on.
 
-You should treat this system as a **production-like service**.
+No hard sleeps anywhere — everything uses Playwright's built-in waiting (`waitFor`, `toBeVisible`, etc).
 
----
+## Observability
 
-## 🛠️ Your Tasks
+- Screenshots on failure (automatic)
+- Traces and video on first retry
+- Backend logs every request as structured JSON (method, path, status, duration)
+- Tests are grouped by feature with descriptive names so failures are obvious
 
-### 1. End-to-End (E2E) Automation
+## CI
 
-Using **Playwright or Puppeteer**:
+GitHub Actions runs both API and E2E suites on every push/PR. Test reports and artifacts get uploaded automatically. Retries are set to 2 in CI to handle any transient issues.
 
-- Automate critical user flows:
-  - Login
-  - Happy-path CRUD flow
-  - Error scenarios (invalid input, failures, retries)
-- Properly handle:
-  - Async behavior
-  - Waiting strategies (no hard sleeps)
-  - Flaky conditions
+## Trade-offs and assumptions
 
----
+- Used in-memory storage instead of a real DB — keeps setup simple, tests fast. Each test resets the store via a `/api/test/reset` endpoint.
+- Went with Playwright for both API and E2E tests to keep one framework. Could've used Jest + supertest for API tests but didn't see enough benefit to justify the extra dependency.
+- Frontend is minimal on purpose. The goal was testable flows, not a polished UI.
+- Test data is created fresh in each test (`beforeEach` reset) rather than using shared fixtures. Slower but way more reliable.
 
-### 2. API Test Suite
+## Project structure
 
-- Write automated tests for backend APIs
-- Validate:
-  - Authentication & authorization
-  - Status codes
-  - Response payloads
-  - Edge cases & failure scenarios
-
----
-
-### 3. CI Integration
-
-- Configure tests to run automatically in CI
-- Tests should:
-  - Fail clearly
-  - Provide actionable output
-- Use GitHub Actions (or equivalent)
-
----
-
-### 4. Observability Mindset
-
-Quality doesn’t stop at “test passed”.
-
-Add mechanisms to:
-- Improve failure visibility
-- Make debugging fast and obvious
-- Reduce flaky tests
-
-This can include:
-- Structured logs
-- Screenshots / traces on failure
-- Clear test naming & grouping
-
----
-
-### 5. Code Quality
-
-We care about:
-- Clean structure
-- Reusability
-- Readability
-- Maintainability
-
-This is an **engineering challenge**, not just a QA task.
-
----
-
-## 📹 Video Walkthrough (Mandatory)
-
-Record a **5–10 minute screen-recorded video** where you explain:
-
-- Your overall test strategy
-- Why you chose certain tools and patterns
-- How you handled flakiness and async behavior
-- How this setup would scale in a real production environment
-
-⚠️ **Submissions without a video will not be reviewed.**
-
----
-
-## 📦 Submission Requirements
-
-Please send:
-
-1. **GitHub repository link**
-2. **Screen-recorded video**
-3. (Optional) Notes or trade-offs you considered
-
-📩 Send everything to:  
-**fozil.numeo@gmail.com**
-
----
-
-## 🧪 What We Evaluate
-
-We are looking for:
-
-- Strong automation fundamentals
-- Engineering mindset (not “checkbox testing”)
-- Ownership and attention to detail
-- Reliability and stability of tests
-- Communication and clarity of thought
-
-We do **not** expect perfection — we expect **thoughtfulness**.
-
----
-
-## ⏱️ Time Expectations
-
-This challenge is intentionally open-ended.
-
-We recommend spending **no more than 6–8 hours**.  
-Focus on **quality over quantity**.
-
----
-
-## 🚀 Final Notes
-
-- Treat this as a **real production system**
-- Make reasonable assumptions and document them
-- If something is unclear, **decide and explain your choice**
-
-We’re excited to see how you approach quality engineering.
-
-Good luck — and have fun! 🙌
+```
+backend/          Express API (auth, tasks CRUD, flaky middleware)
+frontend/         React app (login, task management)
+tests/
+  api/            API test specs
+  e2e/            Browser test specs
+  helpers/        Shared utilities (ApiClient, page helpers)
+playwright.config.js
+.github/workflows/ci.yml
+```
