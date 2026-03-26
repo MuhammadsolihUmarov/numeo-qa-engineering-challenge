@@ -3,6 +3,7 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: './tests',
   fullyParallel: false,
+  //workers: 3,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 1,
   workers: process.env.CI ? 1 : undefined,
@@ -33,7 +34,7 @@ export default defineConfig({
       name: 'e2e',
       testDir: './tests/e2e',
       use: {
-        ...devices['Desktop Chrome'],
+        ...devices['Desktop Firefox', 'Desktop Chrome', "Edge"],
         baseURL: 'http://localhost:5173',
       },
     },
